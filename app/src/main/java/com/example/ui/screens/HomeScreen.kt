@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.KurmukWoredaRepository
@@ -21,16 +23,30 @@ import com.example.data.KurmukWoredaRepository
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
+  userDisplayName: String? = null,
   onNavigateToGeography: () -> Unit,
   onNavigateToMinerals: () -> Unit,
   onNavigateToKebeles: () -> Unit,
   onNavigateToCulture: () -> Unit,
-  onNavigateToAiAssistant: () -> Unit
+  onNavigateToAiAssistant: () -> Unit,
+  onNavigateToNotes: () -> Unit,
+  onSignOut: () -> Unit
 ) {
   Scaffold(
     topBar = {
       TopAppBar(
         title = { Text(KurmukWoredaRepository.woredaTitle, fontWeight = FontWeight.Bold) },
+        actions = {
+          IconButton(
+            onClick = onSignOut,
+            modifier = Modifier.testTag("sign_out_button")
+          ) {
+            Icon(
+              imageVector = Icons.AutoMirrored.Filled.Logout,
+              contentDescription = "ውጣ (Sign out)"
+            )
+          }
+        },
         colors = TopAppBarDefaults.topAppBarColors(
           containerColor = MaterialTheme.colorScheme.primaryContainer,
           titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -63,7 +79,11 @@ fun HomeScreen(
       ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
           Text(
-            text = "እንኳን ወደ ኩሪሙክ ወረዳ መተግበሪያ በደህና መጡ!",
+            text = if (!userDisplayName.isNullOrBlank()) {
+              "ሰላም $userDisplayName፣ እንኳን ወደ ኩሪሙክ ወረዳ መተግበሪያ በደህና መጡ!"
+            } else {
+              "እንኳን ወደ ኩሪሙክ ወረዳ መተግበሪያ በደህና መጡ!"
+            },
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onPrimary,
             fontWeight = FontWeight.Bold
@@ -124,6 +144,14 @@ fun HomeScreen(
         icon = Icons.Default.SmartToy,
         onClick = onNavigateToAiAssistant
       )
+
+      MenuCard(
+        title = "የእኔ ማስታወሻዎች (Cloud Notes)",
+        description = "በጉግል መለያዎ በክላውድ (Firestore) የሚቀመጡ የግል ማስታወሻዎች እና የ AI ምላሾች",
+        icon = Icons.Default.NoteAlt,
+        onClick = onNavigateToNotes,
+        modifier = Modifier.testTag("notes_menu_card")
+      )
     }
   }
 }
@@ -133,11 +161,12 @@ fun MenuCard(
   title: String,
   description: String,
   icon: ImageVector,
-  onClick: () -> Unit
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier
 ) {
   Card(
     onClick = onClick,
-    modifier = Modifier.fillMaxWidth(),
+    modifier = modifier.fillMaxWidth(),
     shape = RoundedCornerShape(16.dp),
     colors = CardDefaults.cardColors(
       containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)

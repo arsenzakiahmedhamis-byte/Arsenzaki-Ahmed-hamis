@@ -4,25 +4,48 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.NoteCategory
 import com.example.ui.viewmodel.AiChatState
 import com.example.ui.viewmodel.KurmukViewModel
+import com.example.ui.viewmodel.NoteActionState
+import com.example.ui.viewmodel.NotesViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AiAssistantScreen(
   viewModel: KurmukViewModel,
+  notesViewModel: NotesViewModel,
   onBack: () -> Unit
 ) {
   var questionText by remember { mutableStateOf("") }
-  val aiState by viewModel.aiState.collectAsState()
+  val aiState by viewModel.aiState.collectAsStateWithLifecycle()
+  val noteActionState by notesViewModel.actionState.collectAsStateWithLifecycle()
+  val snackbarHostState = remember { SnackbarHostState() }
+
+  LaunchedEffect(noteActionState) {
+    when (val state = noteActionState) {
+      is NoteActionState.Saved -> {
+        snackbarHostState.showSnackbar(state.message)
+        notesViewModel.clearActionState()
+      }
+      is NoteActionState.Error -> {
+        snackbarHostState.showSnackbar(state.message)
+        notesViewModel.clearActionState()
+      }
+      else -> Unit
+    }
+  }
 
   Scaffold(
     topBar = {
@@ -30,7 +53,7 @@ fun AiAssistantScreen(
         title = { Text("የኩሪሙክ ወረዳ AI ረዳት") },
         navigationIcon = {
           IconButton(onClick = onBack) {
-            Icon(Icons.Default.ArrowBack, contentDescription = "ተመለስ")
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "ተመለስ")
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -39,6 +62,7 @@ fun AiAssistantScreen(
         )
       )
     },
+    snackbarHost = { SnackbarHost(snackbarHostState) },
     bottomBar = {
       Surface(
         tonalElevation = 8.dp,
@@ -71,7 +95,7 @@ fun AiAssistantScreen(
             ),
             modifier = Modifier.size(48.dp)
           ) {
-            Icon(imageVector = Icons.Default.Send, contentDescription = "ላክ")
+            Icon(imageVector = Icons.AutoMirrored.Filled.Send, contentDescription = "ላክ")
           }
         }
       }
@@ -104,7 +128,6 @@ fun AiAssistantScreen(
         }
       }
 
-      // Sample suggested prompt chips
       item {
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -157,7 +180,19 @@ fun AiAssistantScreen(
         }
         is AiChatState.Success -> {
           item {
-            AiResponseCard(text = state.text)
+            AiResponseCard(
+              text = state.text,
+              isSaving = noteActionState is NoteActionState.Saving,
+              onSaveAsNote = {
+                val title = questionText.trim().take(120).ifBlank { "የኩሪሙክ AI ምላሽ" }
+                val content = state.text.trim().take(4000)
+                notesViewModel.addNote(
+                  title = title,
+                  content = content,
+                  category = NoteCategory.AI_INSIGHT
+                )
+              }
+            )
           }
         }
         is AiChatState.Error -> {
@@ -180,7 +215,11 @@ fun AiAssistantScreen(
 }
 
 @Composable
-fun AiResponseCard(text: String) {
+fun AiResponseCard(
+  text: String,
+  isSaving: Boolean = false,
+  onSaveAsNote: (() -> Unit)? = null
+) {
   Card(
     modifier = Modifier.fillMaxWidth(),
     shape = RoundedCornerShape(16.dp),
@@ -198,6 +237,22 @@ fun AiResponseCard(text: String) {
         text = text,
         style = MaterialTheme.typography.bodyMedium
       )
+      if (onSaveAsNote != null) {
+        Spacer(modifier = Modifier.height(12.dp))
+        FilledTonalButton(
+          onClick = onSaveAsNote,
+          enabled = !isSaving,
+          modifier = Modifier.testTag("save_ai_note_button")
+        ) {
+          Icon(
+            imageVector = Icons.Default.BookmarkAdd,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp)
+          )
+          Spacer(modifier = Modifier.width(8.dp))
+          Text("ማስታወሻ አድርገህ አስቀምጥ (Save to Notes)")
+        }
+      }
     }
   }
 }
