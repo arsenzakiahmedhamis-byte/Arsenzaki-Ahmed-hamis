@@ -1,0 +1,6 @@
+{
+  "name": "ኩሪሙክ ወረዳ መመሪያ",
+  "description": "የኩሪሙክ ወረዳ ህዝብ አኗኗር፣ ማዕድናት፣ ባህል፣ ወንዞች እና ጂኦግራፊያዊ መረጃዎች ማሰሻ",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
